@@ -1,6 +1,20 @@
 from fastapi import FastAPI
+from pydantic import BaseModel
 
 app = FastAPI(title="Task API")
+
+
+class TaskCreate(BaseModel):
+    title: str
+    description: str | None = None
+
+
+class Task(TaskCreate):
+    id: int
+
+
+tasks: list[Task] = []
+next_task_id = 1
 
 
 @app.get("/")
@@ -13,6 +27,17 @@ def health_check():
     return {"status": "ok"}
 
 
-@app.get("/tasks")
+@app.get("/tasks", response_model=list[Task])
 def list_tasks():
-    return []
+    return tasks
+
+
+@app.post("/tasks", response_model=Task)
+def create_task(task: TaskCreate):
+    global next_task_id
+
+    new_task = Task(id=next_task_id, **task.model_dump())
+    tasks.append(new_task)
+    next_task_id += 1
+
+    return new_task
