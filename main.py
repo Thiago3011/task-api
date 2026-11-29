@@ -50,3 +50,14 @@ def get_task(task_id: int):
             return task
 
     raise HTTPException(status_code=404, detail="Task not found")
+
+
+@app.put("/tasks/{task_id}", response_model=Task)
+def update_task(task_id: int, task_data: TaskCreate):
+    for index, task in enumerate(tasks):
+        if task.id == task_id:
+            updated_task = Task(id=task_id, **task_data.model_dump())
+            tasks[index] = updated_task
+            return updated_task
+
+    raise HTTPException(status_code=404, detail="Task not found")
