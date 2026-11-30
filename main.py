@@ -11,6 +11,7 @@ class TaskCreate(BaseModel):
 
 class Task(TaskCreate):
     id: int
+    completed: bool = False
 
 
 tasks: list[Task] = []
@@ -56,7 +57,7 @@ def get_task(task_id: int):
 def update_task(task_id: int, task_data: TaskCreate):
     for index, task in enumerate(tasks):
         if task.id == task_id:
-            updated_task = Task(id=task_id, **task_data.model_dump())
+            updated_task = Task(id=task_id, **task_data.model_dump(), completed=task.completed)
             tasks[index] = updated_task
             return updated_task
 
