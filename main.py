@@ -9,8 +9,10 @@ class TaskCreate(BaseModel):
     description: str | None = None
 
 
-class Task(TaskCreate):
+class Task(BaseModel):
     id: int
+    title: str
+    description: str | None = None
     completed: bool = False
 
 
@@ -29,8 +31,11 @@ def health_check():
 
 
 @app.get("/tasks", response_model=list[Task])
-def list_tasks():
-    return tasks
+def list_tasks(completed: bool | None = None):
+    if completed is None:
+        return tasks
+
+    return [task for task in tasks if task.completed == completed]
 
 
 @app.post("/tasks", response_model=Task)
