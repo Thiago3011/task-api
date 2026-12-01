@@ -9,6 +9,10 @@ class TaskCreate(BaseModel):
     description: str | None = Field(default=None, max_length=500)
 
 
+class TaskCompletion(BaseModel):
+    completed: bool
+
+
 class Task(BaseModel):
     id: int
     title: str
@@ -75,5 +79,16 @@ def delete_task(task_id: int):
         if task.id == task_id:
             tasks.pop(index)
             return
+
+    raise HTTPException(status_code=404, detail="Task not found")
+
+
+@app.patch("/tasks/{task_id}/completion", response_model=Task)
+def update_task_completion(task_id: int, completion: TaskCompletion):
+    for index, task in enumerate(tasks):
+        if task.id == task_id:
+            updated_task = task.model_copy(update={"completed": completion.completed})
+            tasks[index] = updated_task
+            return updated_task
 
     raise HTTPException(status_code=404, detail="Task not found")
