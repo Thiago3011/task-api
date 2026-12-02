@@ -1,7 +1,11 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from database import get_connection, initialize_database
+
 app = FastAPI(title="Task API")
+
+initialize_database()
 
 
 class TaskCreate(BaseModel):
@@ -20,8 +24,13 @@ class Task(BaseModel):
     completed: bool = False
 
 
-tasks: list[Task] = []
-next_task_id = 1
+def convert_task(row):
+    return Task(
+        id=row["id"],
+        title=row["title"],
+        description=row["description"],
+        completed=bool(row["completed"]),
+    )
 
 
 @app.get("/")
@@ -36,59 +45,94 @@ def health_check():
 
 @app.get("/tasks", response_model=list[Task])
 def list_tasks(completed: bool | None = None):
-    if completed is None:
-        return tasks
+    with get_connection() as connection:
+        if completed is None:
+            rows = connection.execute("SELECT * FROM tasks").fetchall()
+        else:
+            rows = connection.execute(
+                "SELECT * FROM tasks WHERE completed = ?",
+                (int(completed),),
+            ).fetchall()
 
-    return [task for task in tasks if task.completed == completed]
+    return [convert_task(row) for row in rows]
 
 
 @app.post("/tasks", response_model=Task)
 def create_task(task: TaskCreate):
-    global next_task_id
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "INSERT INTO tasks (title, description) VALUES (?, ?)",
+            (task.title, task.description),
+        )
+        row = connection.execute(
+            "SELECT * FROM tasks WHERE id = ?",
+            (cursor.lastrowid,),
+        ).fetchone()
 
-    new_task = Task(id=next_task_id, **task.model_dump())
-    tasks.append(new_task)
-    next_task_id += 1
-
-    return new_task
+    return convert_task(row)
 
 
 @app.get("/tasks/{task_id}", response_model=Task)
 def get_task(task_id: int):
-    for task in tasks:
-        if task.id == task_id:
-            return task
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT * FROM tasks WHERE id = ?",
+            (task_id,),
+        ).fetchone()
 
-    raise HTTPException(status_code=404, detail="Task not found")
+    if row is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    return convert_task(row)
 
 
 @app.put("/tasks/{task_id}", response_model=Task)
 def update_task(task_id: int, task_data: TaskCreate):
-    for index, task in enumerate(tasks):
-        if task.id == task_id:
-            updated_task = Task(id=task_id, **task_data.model_dump(), completed=task.completed)
-            tasks[index] = updated_task
-            return updated_task
+    with get_connection() as connection:
+        cursor = connection.execute(
+            """
+            UPDATE tasks
+            SET title = ?, description = ?
+            WHERE id = ?
+            """,
+            (task_data.title, task_data.description, task_id),
+        )
+        row = connection.execute(
+            "SELECT * FROM tasks WHERE id = ?",
+            (task_id,),
+        ).fetchone()
 
-    raise HTTPException(status_code=404, detail="Task not found")
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    return convert_task(row)
 
 
 @app.delete("/tasks/{task_id}", status_code=204)
 def delete_task(task_id: int):
-    for index, task in enumerate(tasks):
-        if task.id == task_id:
-            tasks.pop(index)
-            return
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "DELETE FROM tasks WHERE id = ?",
+            (task_id,),
+        )
 
-    raise HTTPException(status_code=404, detail="Task not found")
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Task not found")
 
 
 @app.patch("/tasks/{task_id}/completion", response_model=Task)
 def update_task_completion(task_id: int, completion: TaskCompletion):
-    for index, task in enumerate(tasks):
-        if task.id == task_id:
-            updated_task = task.model_copy(update={"completed": completion.completed})
-            tasks[index] = updated_task
-            return updated_task
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "UPDATE tasks SET completed = ? WHERE id = ?",
+            (int(completion.completed), task_id),
+        )
+        row = connection.execute(
+            "SELECT * FROM tasks WHERE id = ?",
+            (task_id,),
+        ).fetchone()
 
-    raise HTTPException(status_code=404, detail="Task not found")
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    return convert_task(row)
