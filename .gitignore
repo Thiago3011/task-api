@@ -11,6 +11,9 @@ ENV/
 # Environment variables
 .env
 
+# Database
+*.db
+
 # Test and tooling caches
 .pytest_cache/
 .mypy_cache/
