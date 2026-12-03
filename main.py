@@ -47,10 +47,10 @@ def health_check():
 def list_tasks(completed: bool | None = None):
     with get_connection() as connection:
         if completed is None:
-            rows = connection.execute("SELECT * FROM tasks").fetchall()
+            rows = connection.execute("SELECT * FROM tasks ORDER BY id ASC").fetchall()
         else:
             rows = connection.execute(
-                "SELECT * FROM tasks WHERE completed = ?",
+                "SELECT * FROM tasks WHERE completed = ? ORDER BY id ASC",
                 (int(completed),),
             ).fetchall()
 
