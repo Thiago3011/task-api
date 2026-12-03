@@ -44,14 +44,30 @@ def health_check():
 
 
 @app.get("/tasks", response_model=list[Task])
-def list_tasks(completed: bool | None = None):
+def list_tasks(completed: bool | None = None, search: str | None = None):
     with get_connection() as connection:
-        if completed is None:
-            rows = connection.execute("SELECT * FROM tasks ORDER BY id ASC").fetchall()
-        else:
+        if completed is None and search is None:
+            rows = connection.execute(
+                "SELECT * FROM tasks ORDER BY id ASC"
+            ).fetchall()
+        elif completed is None:
+            rows = connection.execute(
+                "SELECT * FROM tasks WHERE title LIKE ? ORDER BY id ASC",
+                (f"%{search}%",),
+            ).fetchall()
+        elif search is None:
             rows = connection.execute(
                 "SELECT * FROM tasks WHERE completed = ? ORDER BY id ASC",
                 (int(completed),),
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                """
+                SELECT * FROM tasks
+                WHERE completed = ? AND title LIKE ?
+                ORDER BY id ASC
+                """,
+                (int(completed), f"%{search}%"),
             ).fetchall()
 
     return [convert_task(row) for row in rows]
