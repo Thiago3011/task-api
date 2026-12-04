@@ -80,7 +80,10 @@ def list_tasks(
 def create_task(task: TaskCreate):
     with get_connection() as connection:
         cursor = connection.execute(
-            "INSERT INTO tasks (title, description) VALUES (?, ?)",
+            """
+            INSERT INTO tasks (title, description, created_at)
+            VALUES (?, ?, CURRENT_TIMESTAMP)
+            """,
             (task.title, task.description),
         )
         row = connection.execute(
