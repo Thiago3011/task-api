@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from database import get_connection, initialize_database
@@ -22,6 +22,7 @@ class Task(BaseModel):
     title: str
     description: str | None = None
     completed: bool = False
+    created_at: str
 
 
 def convert_task(row):
@@ -30,6 +31,7 @@ def convert_task(row):
         title=row["title"],
         description=row["description"],
         completed=bool(row["completed"]),
+        created_at=row["created_at"],
     )
 
 
@@ -44,31 +46,32 @@ def health_check():
 
 
 @app.get("/tasks", response_model=list[Task])
-def list_tasks(completed: bool | None = None, search: str | None = None):
+def list_tasks(
+    completed: bool | None = None,
+    search: str | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    query = "SELECT * FROM tasks"
+    conditions = []
+    parameters = []
+
+    if completed is not None:
+        conditions.append("completed = ?")
+        parameters.append(int(completed))
+
+    if search is not None:
+        conditions.append("title LIKE ?")
+        parameters.append(f"%{search}%")
+
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
+
+    query += " ORDER BY id ASC LIMIT ? OFFSET ?"
+    parameters.extend([limit, offset])
+
     with get_connection() as connection:
-        if completed is None and search is None:
-            rows = connection.execute(
-                "SELECT * FROM tasks ORDER BY id ASC"
-            ).fetchall()
-        elif completed is None:
-            rows = connection.execute(
-                "SELECT * FROM tasks WHERE title LIKE ? ORDER BY id ASC",
-                (f"%{search}%",),
-            ).fetchall()
-        elif search is None:
-            rows = connection.execute(
-                "SELECT * FROM tasks WHERE completed = ? ORDER BY id ASC",
-                (int(completed),),
-            ).fetchall()
-        else:
-            rows = connection.execute(
-                """
-                SELECT * FROM tasks
-                WHERE completed = ? AND title LIKE ?
-                ORDER BY id ASC
-                """,
-                (int(completed), f"%{search}%"),
-            ).fetchall()
+        rows = connection.execute(query, parameters).fetchall()
 
     return [convert_task(row) for row in rows]
 
