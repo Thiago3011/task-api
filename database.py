@@ -18,7 +18,16 @@ def initialize_database():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
                 description TEXT,
-                completed INTEGER NOT NULL DEFAULT 0
+                completed INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
+
+        columns = connection.execute("PRAGMA table_info(tasks)").fetchall()
+        column_names = [column["name"] for column in columns]
+
+        if "created_at" not in column_names:
+            connection.execute(
+                "ALTER TABLE tasks ADD COLUMN created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP"
+            )
