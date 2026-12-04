@@ -29,5 +29,8 @@ def initialize_database():
 
         if "created_at" not in column_names:
             connection.execute(
-                "ALTER TABLE tasks ADD COLUMN created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP"
+                "ALTER TABLE tasks ADD COLUMN created_at TEXT"
+            )
+            connection.execute(
+                "UPDATE tasks SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL"
             )
