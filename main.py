@@ -1,3 +1,5 @@
+import sqlite3
+
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -42,7 +44,13 @@ def home():
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok"}
+    try:
+        with get_connection() as connection:
+            connection.execute("SELECT 1").fetchone()
+    except sqlite3.Error:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    return {"status": "ok", "database": "connected"}
 
 
 @app.get("/tasks", response_model=list[Task])
