@@ -1,7 +1,7 @@
 import sqlite3
 
 from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from database import get_connection, initialize_database
 
@@ -13,6 +13,15 @@ initialize_database()
 class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=100)
     description: str | None = Field(default=None, max_length=500)
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def clean_title(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                raise ValueError("Title cannot be empty or contain only spaces")
+        return value
 
 
 class TaskCompletion(BaseModel):
