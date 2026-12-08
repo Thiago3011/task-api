@@ -84,6 +84,26 @@ def list_tasks(
     return [convert_task(row) for row in rows]
 
 
+@app.get("/tasks/stats")
+def task_statistics():
+    with get_connection() as connection:
+        row = connection.execute(
+            """
+            SELECT
+                COUNT(*) AS total,
+                SUM(completed = 1) AS completed,
+                SUM(completed = 0) AS pending
+            FROM tasks
+            """
+        ).fetchone()
+
+    return {
+        "total": row["total"],
+        "completed": row["completed"] or 0,
+        "pending": row["pending"] or 0,
+    }
+
+
 @app.post("/tasks", response_model=Task)
 def create_task(task: TaskCreate):
     with get_connection() as connection:
