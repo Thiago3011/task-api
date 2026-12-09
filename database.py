@@ -24,6 +24,10 @@ def initialize_database():
             """
         )
 
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_tasks_completed ON tasks(completed)"
+        )
+
         columns = connection.execute("PRAGMA table_info(tasks)").fetchall()
         column_names = [column["name"] for column in columns]
 
