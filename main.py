@@ -23,6 +23,14 @@ class TaskCreate(BaseModel):
                 raise ValueError("Title cannot be empty or contain only spaces")
         return value
 
+    @field_validator("description", mode="before")
+    @classmethod
+    def clean_description(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
+
 
 class TaskCompletion(BaseModel):
     completed: bool
