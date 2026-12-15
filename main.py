@@ -44,6 +44,12 @@ class Task(BaseModel):
     created_at: str
 
 
+class TaskStatistics(BaseModel):
+    total: int
+    completed: int
+    pending: int
+
+
 def convert_task(row):
     return Task(
         id=row["id"],
@@ -101,7 +107,7 @@ def list_tasks(
     return [convert_task(row) for row in rows]
 
 
-@app.get("/tasks/stats")
+@app.get("/tasks/stats", response_model=TaskStatistics)
 def task_statistics():
     with get_connection() as connection:
         row = connection.execute(
