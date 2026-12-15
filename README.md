@@ -54,10 +54,25 @@ O arquivo `tasks.db` e a tabela `tasks` são criados automaticamente na primeira
 | GET | `/health` | Verifica a API e a conexão com o banco |
 | POST | `/tasks` | Cria uma tarefa |
 | GET | `/tasks` | Lista tarefas |
+| GET | `/tasks/stats` | Retorna o total de tarefas, concluídas e pendentes |
 | GET | `/tasks/{task_id}` | Consulta uma tarefa |
 | PUT | `/tasks/{task_id}` | Atualiza título e descrição |
 | PATCH | `/tasks/{task_id}/completion` | Atualiza o status de conclusão |
 | DELETE | `/tasks/{task_id}` | Exclui uma tarefa |
+
+## Estatísticas
+
+O endpoint `GET /tasks/stats` retorna a quantidade total de tarefas, quantas foram concluídas e quantas ainda estão pendentes. Não exige parâmetros.
+
+Exemplo de resposta:
+
+```json
+{
+  "total": 10,
+  "completed": 4,
+  "pending": 6
+}
+```
 
 ## Filtros e paginação
 
