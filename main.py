@@ -92,8 +92,10 @@ def list_tasks(
         parameters.append(int(completed))
 
     if search is not None:
-        conditions.append("title LIKE ?")
-        parameters.append(f"%{search}%")
+        search = search.strip()
+        if search:
+            conditions.append("title LIKE ?")
+            parameters.append(f"%{search}%")
 
     if conditions:
         query += " WHERE " + " AND ".join(conditions)
