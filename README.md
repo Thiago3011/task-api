@@ -79,7 +79,7 @@ Exemplo de resposta:
 A listagem aceita os seguintes parâmetros opcionais:
 
 - `completed=true` ou `completed=false`: filtra pelo status.
-- `search=texto`: procura parte do texto no título.
+- `search=texto`: procura parte do texto no título; espaços extras no início e no fim são ignorados, e um valor composto apenas por espaços não aplica o filtro.
 - `limit=20`: quantidade de registros por página (de 1 a 100).
 - `offset=0`: quantidade de registros a ignorar.
 
@@ -104,7 +104,7 @@ O campo `title` é obrigatório (de 1 a 100 caracteres). O campo `description` �
 
 ## Banco de dados
 
-A aplicação utiliza SQLite e cria o banco local `tasks.db) automaticamente. Esse arquivo é ignorado pelo Git para que os dados locais não sejam enviados ao repositório.
+A aplicação utiliza SQLite e cria o banco local `tasks.db` automaticamente. Esse arquivo é ignorado pelo Git para que os dados locais não sejam enviados ao repositório.
 
 ## Status
 
